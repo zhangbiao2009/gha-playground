@@ -1,0 +1,26 @@
+name: mini-rq
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: pass or fail
+        default: pass
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4        # needed to use an action from this repository
+      - name: Run tests and write JUnit
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          mkdir -p out
+          f=""; [ "$SCENARIO" = fail ] && f='<failure message="boom"/>'
+          echo "<testsuite name=\"demo\"><testcase name=\"a\"/><testcase name=\"b\">$f</testcase></testsuite>" > out/junit.xml
+          [ "$SCENARIO" != fail ]           # make the step fail in the fail scenario
+      - name: Report
+        if: always()                        # run even when the tests failed
+        uses: ./.github/actions/report
+        with:
+          junit: out/junit.xml
+
