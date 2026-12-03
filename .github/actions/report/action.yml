@@ -12,8 +12,10 @@ runs:
       env:
         JUNIT: ${{ inputs.junit }}
       run: |
-        total=$(grep -o '<testcase' "$JUNIT" | wc -l)
-        failed=$(grep -o '<failure' "$JUNIT" | wc -l)
+        # grep exits 1 when it finds no match. GitHub runs bash with -e -o pipefail, so `|| true` keeps
+        # a count of 0 from stopping the step.
+        total=$( (grep -o '<testcase' "$JUNIT" || true) | wc -l)
+        failed=$( (grep -o '<failure' "$JUNIT" || true) | wc -l)
         jq -n --argjson t "$total" --argjson f "$failed" \
           '{tests: {total: $t, failed: $f, passed: ($t - $f)}}' > out/result.json
         cat out/result.json
