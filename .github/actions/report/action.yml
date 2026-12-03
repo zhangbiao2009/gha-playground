@@ -1,0 +1,25 @@
+name: report
+description: Count JUnit tests, write result.json, and upload it
+inputs:
+  junit:
+    description: Path of the JUnit file
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build result.json
+      shell: bash
+      env:
+        JUNIT: ${{ inputs.junit }}
+      run: |
+        total=$(grep -o '<testcase' "$JUNIT" | wc -l)
+        failed=$(grep -o '<failure' "$JUNIT" | wc -l)
+        jq -n --argjson t "$total" --argjson f "$failed" \
+          '{tests: {total: $t, failed: $f, passed: ($t - $f)}}' > out/result.json
+        cat out/result.json
+    - name: Upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: result-${{ github.run_attempt }}
+        path: out/
+

@@ -1,0 +1,16 @@
+name: hello
+on:
+  workflow_dispatch:
+    inputs:
+      who:
+        description: Who to greet
+        default: world
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        env:
+          WHO: ${{ inputs.who }}   # inputs go through env, never straight into run:
+        run: echo "Hello $WHO. Run ${{ github.run_id }}, attempt ${{ github.run_attempt }}"
+
