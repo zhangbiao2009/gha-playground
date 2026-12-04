@@ -1,0 +1,50 @@
+name: mini-rq-2jobs
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: pass or fail
+        default: pass
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run tests and write JUnit
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          mkdir -p out
+          f=""; [ "$SCENARIO" = fail ] && f='<failure message="boom"/>'
+          echo "<testsuite name=\"demo\"><testcase name=\"a\"/><testcase name=\"b\">$f</testcase></testsuite>" > out/junit.xml
+          [ "$SCENARIO" != fail ]
+      - name: Hand the JUnit file to the report job
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ github.run_attempt }}
+          path: out/junit.xml
+
+  report:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the JUnit file from the test job
+        uses: actions/download-artifact@v4
+        with:
+          name: junit-${{ github.run_attempt }}
+          path: out
+      - name: Show how the test job ended
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+        run: echo "test job result: $TEST_RESULT"
+      - name: Report
+        uses: ./.github/actions/report
+        with:
+          junit: out/junit.xml
+
