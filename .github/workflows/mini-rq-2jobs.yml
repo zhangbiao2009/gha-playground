@@ -33,7 +33,6 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - name: Get the JUnit file from the test job
         uses: actions/download-artifact@v4
         with:
@@ -45,7 +44,14 @@ jobs:
         run: |
           echo "test job result: $TEST_RESULT"
       - name: Report
-        uses: ./.github/actions/report
+        id: report
+        uses: zhangbiao2009/gha-kit/report@0264e315a42f1317828d7fb1e3af3ed765d06b27
         with:
           junit: out/junit.xml
+      - name: Use the action's outputs
+        env:
+          TOTAL: ${{ steps.report.outputs.total }}
+          FAILED: ${{ steps.report.outputs.failed }}
+        run: |
+          echo "the report counted $TOTAL tests, $FAILED failed"
 
