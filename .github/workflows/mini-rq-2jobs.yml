@@ -42,7 +42,8 @@ jobs:
       - name: Show how the test job ended
         env:
           TEST_RESULT: ${{ needs.test.result }}
-        run: echo "test job result: $TEST_RESULT"
+        run: |
+          echo "test job result: $TEST_RESULT"
       - name: Report
         uses: ./.github/actions/report
         with:
